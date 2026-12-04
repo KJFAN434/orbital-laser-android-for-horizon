@@ -9,7 +9,7 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Orbital Laser Source
+      - name: Checkout Source
         uses: actions/checkout@v4
         with:
           repository: Stink-O/orbital-laser
@@ -25,15 +25,14 @@ jobs:
 
       - name: Build .so for Android (arm64-v8a)
         run: |
-          cd src_repo
-          cargo ndk -t arm64-v8a -o ../jniLibs build --release
+          cd src_repo/native
+          cargo ndk -t arm64-v8a -o "$GITHUB_WORKSPACE/jniLibs" build --release
 
       - name: Package as .hmod
         run: |
           mkdir -p mod_out
           cp jniLibs/arm64-v8a/*.so mod_out/
-          TOML_PATH=$(find src_repo -maxdepth 2 -name "*mod.toml" | head -n 1)
-          cp "$TOML_PATH" mod_out/
+          cp src_repo/native/*mod.toml mod_out/
           cd mod_out && zip -r ../orbital-laser-android.hmod .
 
       - name: Upload .hmod Artifact
