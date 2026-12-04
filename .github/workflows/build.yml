@@ -1,0 +1,44 @@
+name: Build Orbital Laser Android (.hmod)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Orbital Laser Source
+        uses: actions/checkout@v4
+        with:
+          repository: Stink-O/orbital-laser
+          path: src_repo
+
+      - name: Install Rust and Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk
+
+      - name: Build .so for Android (arm64-v8a)
+        run: |
+          cd src_repo
+          cargo ndk -t arm64-v8a -o ../jniLibs build --release
+
+      - name: Package as .hmod
+        run: |
+          mkdir -p mod_out
+          cp jniLibs/arm64-v8a/*.so mod_out/
+          TOML_PATH=$(find src_repo -maxdepth 2 -name "*mod.toml" | head -n 1)
+          cp "$TOML_PATH" mod_out/
+          cd mod_out && zip -r ../orbital-laser-android.hmod .
+
+      - name: Upload .hmod Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbital-laser-android
+          path: orbital-laser-android.hmod
+          
